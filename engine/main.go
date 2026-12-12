@@ -13,27 +13,42 @@ import (
 	"time"
 )
 
-// BuildTag is stamped at compile time so two binaries are never confused.
-var BuildTag = "dev"
+// BuildTag and Version are stamped at compile time so two binaries are never
+// confused, and so -version can tell the operator exactly what they run.
+var (
+	BuildTag = "dev"
+	Version  = "0.0.0"
+)
 
 func main() {
 	var (
-		mode    = flag.String("mode", "menu", "menu | serve | check | exploit")
-		host    = flag.String("host", "127.0.0.1", "bind address for serve mode")
-		port    = flag.Int("port", 8787, "port for serve mode")
-		static  = flag.String("static", "", "directory with index.html/app.js/styles.css (serve mode)")
-		file    = flag.String("f", "", "targets file, one per line (check/exploit mode)")
-		target  = flag.String("t", "", "single target (check/exploit mode)")
-		conc    = flag.Int("c", 50, "concurrency")
-		timeout = flag.Int("timeout", 10, "per-request timeout seconds")
-		noCVE   = flag.Bool("no-cve", false, "skip CVE probing")
-		jsonOut = flag.Bool("json", false, "emit JSON only")
-		etype   = flag.String("exploit", "tatsu", "exploit type: "+strings.Join(sortedKeys(VulnerablePlugins), "|"))
-		cmd     = flag.String("cmd", "id", "command for RCE exploits")
-		payload = flag.String("payload", "", "payload URL for breeze")
-		page    = flag.String("page", "", "form page URL for supsystic")
+		mode      = flag.String("mode", "menu", "menu | serve | check | exploit")
+		host      = flag.String("host", "127.0.0.1", "bind address for serve mode")
+		port      = flag.Int("port", 8787, "port for serve mode")
+		static    = flag.String("static", "", "directory with index.html/app.js/styles.css (serve mode)")
+		file      = flag.String("f", "", "targets file, one per line (check/exploit mode)")
+		target    = flag.String("t", "", "single target (check/exploit mode)")
+		conc      = flag.Int("c", 50, "concurrency")
+		timeout   = flag.Int("timeout", 10, "per-request timeout seconds")
+		noCVE     = flag.Bool("no-cve", false, "skip CVE probing")
+		jsonOut   = flag.Bool("json", false, "emit JSON only")
+		etype     = flag.String("exploit", "tatsu", "exploit type: "+strings.Join(sortedKeys(VulnerablePlugins), "|"))
+		cmd       = flag.String("cmd", "id", "command for RCE exploits")
+		payload   = flag.String("payload", "", "payload URL for breeze")
+		page      = flag.String("page", "", "form page URL for supsystic")
+		doUpdate  = flag.Bool("update", false, "git pull + rebuild + reinstall in place")
+		doVersion = flag.Bool("version", false, "print version and build")
 	)
 	flag.Parse()
+
+	if *doVersion {
+		printVersion()
+		return
+	}
+	if *doUpdate {
+		selfUpdate()
+		return
+	}
 
 	// bare `wp-cobacoba` with no flags = the numbered terminal menu
 	if len(os.Args) == 1 {

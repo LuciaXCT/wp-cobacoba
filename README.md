@@ -129,6 +129,48 @@ Everything is in `out/`, appended and deduped, never truncated:
 | `checked.txt` | resume index — rerun the same list and it skips what is done |
 | `run-full.log` | live log of the run |
 
+## Update
+
+```bash
+wp-cobacoba -update
+```
+```
+wp-cobacoba 1.0.0 → checking for updates
+  repo: /home/luciaa/wp-cobacoba
+  fetching…
+Already up to date.
+  building…
+  updated → 1.0.0 12-12_17:29
+```
+It finds the checkout from the binary's own path, `git pull --ff-only`, rebuilds
+with the current go toolchain and replaces itself. A binary dropped in by hand
+with no repo gets told to reinstall instead of failing quietly.
+
+## Prebuilt binaries
+
+Every tag builds five tarballs on github actions — no go toolchain needed on the
+device:
+
+| asset | for |
+|---|---|
+| `wp-cobacoba-linux-amd64.tar.gz` | normal linux |
+| `wp-cobacoba-linux-arm64.tar.gz` | **aarch64 proot / termux / arm server** |
+| `wp-cobacoba-linux-armv7.tar.gz` | 32-bit arm phones |
+| `wp-cobacoba-macos-amd64.tar.gz` | intel mac |
+| `wp-cobacoba-macos-arm64.tar.gz` | apple silicon |
+
+Each has a `.sha256` beside it, and the binary inside is static (CGO off).
+
+```bash
+curl -LO https://github.com/LuciaXCT/wp-cobacoba/releases/latest/download/wp-cobacoba-linux-arm64.tar.gz
+sha256sum -c wp-cobacoba-linux-arm64.tar.gz.sha256
+tar -xzf wp-cobacoba-linux-arm64.tar.gz
+install -m0755 wp-cobacoba "$PREFIX/bin/wp-cobacoba"     # termux/proot
+wp-cobacoba -version
+```
+
+Build all of them locally with `bash scripts/build-all.sh` → `dist/`.
+
 ## CLI (no menu)
 
 ```bash
@@ -136,6 +178,8 @@ wp-cobacoba -mode check   -f list.txt -c 200 -json > results.jsonl
 wp-cobacoba -mode exploit -f list.txt -exploit tatsu -c 20 -cmd id
 wp-cobacoba -mode check   -t "https://site.com/wp-login.php:user:pass"
 wp-cobacoba -mode serve   -port 8787 -static .        # local web ui + api
+wp-cobacoba -version                                   # version, arch, commit, module count
+wp-cobacoba -update                                    # pull + rebuild + reinstall
 ```
 
 ## Speed
