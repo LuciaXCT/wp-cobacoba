@@ -1,0 +1,17 @@
+# build output
+/bin/wp-cobacoba
+/dist/
+*.test
+
+# results (never commit other people's creds)
+/out/
+*.log
+
+# php test bed state (users, uploaded shells, deface flag)
+/tests/php/state/
+
+# editors / os
+.DS_Store
+*.swp
+__pycache__/
+.venv/

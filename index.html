@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#04060b">
+<title>WP-CobaCoba — WordPress checker + exploit suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app-bg"></div>
+
+<div class="app-shell">
+
+  <!-- ============ topbar ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">&gt;_</div>
+      <div class="brand-text">
+        <h1>WP-CobaCoba</h1>
+        <span>checker + exploit suite // by luciaa0x7</span>
+      </div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <span class="engine-badge" id="engineBadge" title="which engine is answering">engine…</span>
+    <div class="status-pill" id="apiStatus">
+      <span class="status-dot"></span>
+      <span class="status-text">checking api...</span>
+    </div>
+    <button class="icon-btn" id="helpBtn" title="how this works" aria-label="help">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.1"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- ============ 3 steps ============ -->
+  <div class="steps">
+    <div class="step"><span class="step-num">1</span><span><b>Paste</b> targets — one per line, creds optional</span></div>
+    <div class="step"><span class="step-num">2</span><span><b>Start check</b> — login, plugins, CVEs</span></div>
+    <div class="step"><span class="step-num">3</span><span><b>Copy</b> working creds from the buckets</span></div>
+  </div>
+
+  <div class="layout">
+
+    <!-- ============ input ============ -->
+    <section class="card">
+      <div class="card-head">
+        <h2><span class="card-num">01</span> input</h2>
+        <div class="spacer"></div>
+        <div class="seg">
+          <button class="tab-btn active" data-tab="paste">paste</button>
+          <button class="tab-btn" data-tab="upload">upload</button>
+          <button class="tab-btn" data-tab="tools">tools</button>
+          <button class="tab-btn" data-tab="history">history</button>
+          <button class="tab-btn" data-tab="exploit">exploit</button>
+        </div>
+      </div>
+
+      <div class="card-body">
+
+        <!-- ---- paste ---- -->
+        <div class="tab-content active" id="tab-paste">
+          <div class="paste-head">
+            <label class="field-label" for="targetsInput">targets <span class="val" id="targetCount">0</span></label>
+            <button class="mini paste-btn" id="pasteBtn" title="read from clipboard">paste</button>
+          </div>
+          <textarea id="targetsInput" spellcheck="false" placeholder="paste your list here — one target per line
+
+example.com/wp-login.php
+example.com/wp-login.php#admin@hunter2
+example.com|admin|hunter2
+example.com:admin:hunter2
+
+ctrl+v works, drag a .txt in, or use the upload tab"></textarea>
+          <div class="chips">
+            <button class="chip" id="pasteExample" title="drop a sample list in">try an example</button>
+            <span class="chip" data-insert="https://site.com/wp-login.php#user@pass">url#user@pass</span>
+            <span class="chip" data-insert="https://site.com|user|pass">url|user|pass</span>
+            <span class="chip" data-insert="https://site.com:user:pass">url:user:pass</span>
+            <button class="chip" id="clearInputs" title="empty the box">clear</button>
+          </div>
+        </div>
+
+        <!-- ---- upload ---- -->
+        <div class="tab-content" id="tab-upload">
+          <div class="upload-zone" id="uploadZone">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <p class="upload-text">Drop a .txt list here</p>
+            <p class="upload-subtext">or click to browse</p>
+            <input type="file" id="fileInput" accept=".txt,.log,.csv" hidden>
+          </div>
+          <div class="file-info" id="fileInfo">
+            <span class="file-name"></span>
+            <span class="file-count"></span>
+          </div>
+        </div>
+
+        <!-- ---- tools ---- -->
+        <div class="tab-content" id="tab-tools">
+          <div class="tools-grid">
+            <div class="tool-card">
+              <h3>Extract WP URLs</h3>
+              <p>pull every wp-login.php out of a dump</p>
+              <input type="file" id="toolFileExtract" accept=".txt" class="tool-file-input">
+              <button class="tool-btn" onclick="runTool('extract')">Extract</button>
+            </div>
+            <div class="tool-card">
+              <h3>Filter logs</h3>
+              <p>keep only lines with your keywords</p>
+              <input type="text" id="filterKeywords" placeholder="wp-login,woocommerce,admin" class="tool-input">
+              <input type="file" id="toolFileFilter" accept=".txt" class="tool-file-input">
+              <button class="tool-btn" onclick="runTool('filter')">Filter</button>
+            </div>
+            <div class="tool-card">
+              <h3>Add /wp-login.php</h3>
+              <p>url|user|pass becomes a login url</p>
+              <input type="file" id="toolFileConvert" accept=".txt" class="tool-file-input">
+              <button class="tool-btn" onclick="runTool('convert','add_wp_login')">Convert</button>
+            </div>
+            <div class="tool-card">
+              <h3>Strip http(s)://</h3>
+              <p>clean a list down to bare hosts</p>
+              <input type="file" id="toolFileRemoveHttp" accept=".txt" class="tool-file-input">
+              <button class="tool-btn" onclick="runTool('convert','remove_http')">Clean</button>
+            </div>
+          </div>
+          <div class="tool-result" id="toolResult"></div>
+        </div>
+
+        <!-- ---- history ---- -->
+        <div class="tab-content" id="tab-history">
+          <div class="history-header">
+            <h3>Work history</h3>
+            <div class="history-actions">
+              <button class="action-btn" onclick="exportHistory()" title="Export history JSON">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>
+              <button class="action-btn" onclick="clearHistory()" title="Clear history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="empty-state">
+              <div class="empty-icon">&gt;_</div>
+              <p>no runs yet</p>
+              <span>every check you run lands here</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- exploit ---- -->
+        <div class="tab-content" id="tab-exploit">
+          <div class="exploit-head">
+            <h3>modules</h3>
+            <span class="exploit-hint">counters show how many targets this run flagged for that module — hit fire to run them all</span>
+          </div>
+          <div class="modules" id="exploitModules"></div>
+
+          <div class="exploit-log" id="exploitLog"></div>
+
+          <div class="exploit-section">
+            <h3>reference</h3>
+            <button class="mini" onclick="loadVulnPlugins()">load reference</button>
+            <div class="exploit-result" id="vulnPluginsList"></div>
+          </div>
+        </div>
+
+        <!-- ---- settings ---- -->
+        <div class="controls">
+          <div class="mini-field">
+            <label for="threadsInput">concurrency</label>
+            <input type="number" id="threadsInput" value="10" min="1" max="50">
+          </div>
+          <div class="mini-field">
+            <label for="timeoutInput">timeout (seconds)</label>
+            <input type="number" id="timeoutInput" value="10" min="3" max="25">
+          </div>
+        </div>
+
+        <div class="switches">
+          <label class="switch">
+            <input type="checkbox" id="checkPlugins" checked>
+            <span class="track"></span>
+            <span class="switch-txt">detect plugins</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="checkCves" checked>
+            <span class="track"></span>
+            <span class="switch-txt">scan CVEs</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="bruteXmlrpc">
+            <span class="track"></span>
+            <span class="switch-txt">xml-rpc brute</span>
+          </label>
+        </div>
+
+        <button class="cta start-btn" id="startBtn" onclick="startCheck()">
+          <span class="shine"></span>
+          <span class="btn-text">START CHECK</span>
+          <span class="kbd">ctrl ↵</span>
+        </button>
+        <p class="note">runs on serverless — checks go one target per request so nothing times out. results stay in your browser.</p>
+      </div>
+    </section>
+
+    <!-- ============ results ============ -->
+    <section class="card result-panel">
+      <div class="card-head">
+        <h2><span class="card-num">02</span> results</h2>
+        <div class="spacer"></div>
+        <div class="toolbar-actions">
+          <button class="action-btn" onclick="renderProofView()" title="Proof view (full screen)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+          </button>
+          <button class="action-btn" onclick="exportResults('json')" title="Export JSON">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </button>
+          <button class="action-btn" onclick="exportResults('txt')" title="Export TXT (creds only)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+          <button class="action-btn" onclick="clearResults()" title="Clear results">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="stat-value" id="statTotal">0</span><span class="stat-label">total</span></div>
+        <div class="stat success"><span class="stat-value" id="statSuccess">0</span><span class="stat-label">works</span></div>
+        <div class="stat failed"><span class="stat-value" id="statFailed">0</span><span class="stat-label">failed</span></div>
+        <div class="stat error"><span class="stat-value" id="statErrors">0</span><span class="stat-label">errors</span></div>
+        <div class="stat cve"><span class="stat-value" id="statCve">0</span><span class="stat-label">cve</span></div>
+        <div class="stat shell"><span class="stat-value" id="statShell">0</span><span class="stat-label">shells</span></div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-info">
+          <span id="progressText">ready</span>
+          <span class="progress-right"><span id="speedMeter" class="speed-meter"></span><span id="progressPercent">0%</span></span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="list-head">
+        <h3><span class="list-dot"></span>output</h3>
+        <div class="filter-pills">
+          <button class="pill active" data-filter="all" onclick="setFilter('all')">all</button>
+          <button class="pill" data-filter="green" onclick="setFilter('green')">works <span class="pill-n" id="countGreen">0</span></button>
+          <button class="pill" data-filter="yellow" onclick="setFilter('yellow')">retest <span class="pill-n" id="countYellow">0</span></button>
+          <button class="pill" data-filter="red" onclick="setFilter('red')">skip <span class="pill-n" id="countRed">0</span></button>
+          <button class="pill" data-filter="cve" onclick="setFilter('cve')">vuln <span class="pill-n" id="countCve">0</span></button>
+          <button class="pill" data-filter="shell" onclick="setFilter('shell')">shells <span class="pill-n" id="countShell">0</span></button>
+        </div>
+      </div>
+
+      <div class="result-groups" id="bucketBoard">
+        <div class="result-group green" data-bucket="green">
+          <div class="group-head"><span class="dot"></span><h4>works</h4><span class="group-sub">login ok · caps provable</span>
+          <button class="mini group-copy" onclick="copyBucket('green')" title="copy every row in this group">copy all</button></div>
+          <div class="bucket-body" id="bucketGreen"><div class="bucket-empty">nothing yet — run a check</div></div>
+        </div>
+        <div class="result-group yellow" data-bucket="yellow">
+          <div class="group-head"><span class="dot"></span><h4>retest</h4><span class="group-sub">waf / forbidden / timeout</span>
+          <button class="mini group-copy" onclick="copyBucket('yellow')" title="copy every row in this group">copy all</button></div>
+          <div class="bucket-body" id="bucketYellow"><div class="bucket-empty">nothing yet</div></div>
+        </div>
+        <div class="result-group red" data-bucket="red">
+          <div class="group-head"><span class="dot"></span><h4>skip</h4><span class="group-sub">bad creds / not wordpress</span>
+          <button class="mini group-copy" onclick="copyBucket('red')" title="copy every row in this group">copy all</button></div>
+          <div class="bucket-body" id="bucketRed"><div class="bucket-empty">nothing yet</div></div>
+        </div>
+        <div class="result-group cve" data-bucket="cve">
+          <div class="group-head"><span class="dot"></span><h4>vuln</h4><span class="group-sub">exploitable plugin found</span>
+          <button class="mini group-copy" onclick="copyBucket('cve')" title="copy every row in this group">copy all</button></div>
+          <div class="bucket-body" id="bucketCve"><div class="bucket-empty">nothing yet</div></div>
+        </div>
+        <div class="result-group shell" data-bucket="shell">
+          <div class="group-head"><span class="dot"></span><h4>shells</h4><span class="group-sub">uploaded · persistent</span>
+          <button class="mini group-copy" onclick="copyBucket('shell')" title="copy every row in this group">copy all</button></div>
+          <div class="bucket-body" id="bucketShell"><div class="bucket-empty">nothing yet</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer">
+    made by <span class="highlight">luciaa0x7</span> · wp-cobacoba · BuatCodersTeam :3
+  </footer>
+</div>
+
+<!-- mobile sticky start -->
+<div class="mobile-cta">
+  <button class="cta" onclick="startCheck()">
+    <span class="btn-text">START CHECK</span>
+  </button>
+</div>
+
+<!-- help modal -->
+<div class="proof-modal" id="helpModal">
+  <div class="proof-modal-content">
+    <div class="proof-modal-header">
+      <h2>HOW IT WORKS</h2>
+      <button class="proof-close" onclick="closeHelp()">&times;</button>
+    </div>
+    <div class="proof-modal-body">
+      <div class="exploit-section">
+        <h3>1 · put targets in</h3>
+        <p class="note" style="margin:0 0 10px">one per line. creds are optional — without them it only fingerprints the site.</p>
+        <div class="exploit-result visible" style="max-height:none">example.com/wp-login.php
+example.com/wp-login.php#admin@hunter2   &lt;- url#user@pass
+example.com|admin|hunter2                &lt;- url|user|pass
+example.com:admin:hunter2                &lt;- url:user:pass</div>
+      </div>
+      <div class="exploit-section">
+        <h3>2 · read the buckets</h3>
+        <p class="note" style="margin:0;line-height:1.9">
+          <b style="color:#35e08c">works</b> — login went through, you get the creds back<br>
+          <b style="color:#ffc857">retest</b> — waf / forbidden / timeout, worth a second run<br>
+          <b style="color:#ff5d73">skip</b> — wrong password or not a wordpress site<br>
+          <b style="color:#b892ff">vuln</b> — a plugin with a known CVE is installed, hit EXPLOIT<br>
+          <b style="color:#ff6bd6">shells</b> — a shell is already up, OPEN SHELL to use it
+        </p>
+      </div>
+      <div class="exploit-section">
+        <h3>3 · copy anything</h3>
+        <p class="note" style="margin:0">every card has COPY LOGIN (url#user@pass), COPY USER:PASS and COPY URL. bucket headers have copy-all. ctrl+enter starts a run from anywhere.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
