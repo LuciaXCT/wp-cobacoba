@@ -65,6 +65,8 @@ func main() {
 		runCheck(*file, *target, *conc, *timeout, *noCVE, *jsonOut)
 	case "verify":
 		runVerify(*file, *target, *conc, *timeout, *jsonOut)
+	case "gold":
+		runGold(*file, *target, *conc, *timeout, !*noCVE)
 	case "exploit":
 		runExploit(*file, *target, *etype, *cmd, *payload, *page, *conc, *timeout, *jsonOut)
 	default:
