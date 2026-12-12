@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="assets/banner.svg" alt="wp-cobacoba" width="100%"/>
+</div>
+
 # WP-CobaCoba
 
 WordPress credential checker + CVE exploit suite in one static Go binary.
