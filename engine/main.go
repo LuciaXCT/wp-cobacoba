@@ -63,6 +63,8 @@ func main() {
 		Serve(*host, *port, *static)
 	case "check":
 		runCheck(*file, *target, *conc, *timeout, *noCVE, *jsonOut)
+	case "verify":
+		runVerify(*file, *target, *conc, *timeout, *jsonOut)
 	case "exploit":
 		runExploit(*file, *target, *etype, *cmd, *payload, *page, *conc, *timeout, *jsonOut)
 	default:
