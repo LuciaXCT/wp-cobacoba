@@ -104,6 +104,7 @@ const (
 	kindCSS           // real stylesheet, not an html error page
 	kindDir           // directory listing / empty dir
 	kindPHP           // php endpoint that must carry an exact marker
+	kindREST          // wp-json route that must not be a rest_no_route answer
 )
 
 type probe struct {
@@ -132,15 +133,15 @@ var vulnProbes = map[string][]probe{
 		{Path: "/wp-content/themes/ccx/index.php", Marker: "Negat1ve Shell", Kind: kindPHP},
 	},
 	"quick_playground": {
-		{Path: "/wp-json/quickplayground/v1/blueprint/default", Kind: kindDir},
+		{Path: "/wp-json/quickplayground/v1/blueprint/default", Kind: kindREST},
 		{Path: "/wp-content/plugins/quick-playground/readme.txt", Kind: kindReadme},
 	},
 	"slider_future": {
-		{Path: "/wp-json/slider-future/v1/upload-image/", Kind: kindDir},
+		{Path: "/wp-json/slider-future/v1/upload-image/", Kind: kindREST},
 		{Path: "/wp-content/plugins/slider-future/readme.txt", Kind: kindReadme},
 	},
 	"storychief": {
-		{Path: "/wp-json/storychief/webhook", Kind: kindDir},
+		{Path: "/wp-json/storychief/webhook", Kind: kindREST},
 		{Path: "/wp-content/plugins/storychief/readme.txt", Kind: kindReadme},
 	},
 	"bricksforge": {
@@ -168,6 +169,22 @@ func looksLikeReadme(body string) bool {
 	hasHeader := strings.Contains(b, "===") || strings.Contains(b, "== ")
 	hasVersion := reReadmeVersion.MatchString(b) || strings.Contains(b, "stable tag")
 	return hasHeader && hasVersion
+}
+
+// restRouteExists: WordPress answers 200 with {"code":"rest_no_route"} for any
+// route that does not exist, so a bare 200 on /wp-json/... proves nothing.
+func restRouteExists(body string) bool {
+	b := strings.ToLower(body)
+	for _, dead := range []string{
+		"rest_no_route", "no route was found", "rest_forbidden",
+		"rest_invalid_handler", "rest_cannot_", "invalid_namespace",
+	} {
+		if strings.Contains(b, dead) {
+			return false
+		}
+	}
+	// a route that really answered either returns data or a plugin-shaped error
+	return strings.Contains(b, "{")
 }
 
 func looksLikeCSS(body string) bool {
@@ -273,6 +290,12 @@ func ProbeVulnerablePlugins(ctx context.Context, s *Session, base string, timeou
 					return
 				case kindCSS:
 					if !looksLikeCSS(raw) {
+						continue
+					}
+					ch <- res{key, true}
+					return
+				case kindREST:
+					if !restRouteExists(raw) {
 						continue
 					}
 					ch <- res{key, true}
