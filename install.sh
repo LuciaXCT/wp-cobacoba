@@ -44,12 +44,16 @@ if ! have go; then
 else
   say "building (go $(go version | awk '{print $3}' | sed 's/go//'))"
   ( cd "$ROOT/engine" && GOFLAGS=-trimpath go build -trimpath \
-      -ldflags "-s -w -X main.BuildTag=$(date +%m-%d)" -o "$ROOT/bin/wp-cobacoba" . )
+      -ldflags "-s -w -X main.BuildTag=$(date +%m-%d) -X main.Version=$(cat "$ROOT/VERSION")" \
+      -o "$ROOT/bin/wp-cobacoba" . )
 fi
 
 # ---------- install ----------
+# symlink, not a copy: `wp-cobacoba -update` then always rebuilds the one file the
+# PATH entry points at, instead of leaving a stale copy behind.
 say "installing to $BIN_DIR/wp-cobacoba"
-install -m 0755 "$ROOT/bin/wp-cobacoba" "$BIN_DIR/wp-cobacoba"
+ln -sfn "$ROOT/bin/wp-cobacoba" "$BIN_DIR/wp-cobacoba" 2>/dev/null || \
+  install -m 0755 "$ROOT/bin/wp-cobacoba" "$BIN_DIR/wp-cobacoba"
 mkdir -p "$ROOT/out"
 
 case ":$PATH:" in
